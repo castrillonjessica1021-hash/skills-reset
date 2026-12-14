@@ -53,6 +53,10 @@ aside.panel p.ay{margin:0 0 16px;color:var(--suave);font-size:13.5px;line-height
 .dis:hover canvas{transform:translateY(-3px);box-shadow:0 10px 24px rgba(22,19,26,.18)}
 .dis b{display:block;font-size:13px;margin:8px 2px 0}
 .dis.on canvas{outline:3px solid var(--rojo);outline-offset:3px}
+.refcard{border:1.5px dashed var(--rojo);border-radius:14px;padding:14px;margin:6px 0 14px;background:#fff}
+.refcard b{display:block;font-size:14px;margin-bottom:6px}
+.refcard p{font-size:12.5px;line-height:1.45;margin:0 0 8px;color:#4a3f45}
+.refcard ol{font-size:12.5px;line-height:1.45;margin:0 0 10px;padding-left:18px;color:#4a3f45}
 .dis .fav{margin-left:6px;background:var(--rosa);color:var(--rojo);font-size:10px;font-weight:700;border-radius:99px;padding:2px 7px;vertical-align:1px}
 .agregar{display:flex;flex-direction:column;gap:8px}
 .agregar button{border:1px solid var(--linea);background:#fff;border-radius:14px;padding:14px 16px;text-align:left;transition:.18s}
@@ -195,6 +199,7 @@ const FUENTES = {
 };
 const TITULARES = ["tit", "tit2", "mod", "rev", "ele", "cla", "con", "glo"];
 function claveMarca(k) {
+  if (typeof REF_FIJAS !== "undefined" && REF_FIJAS) return k;
   const m = typeof S !== "undefined" && S && S.marca; if (!m || !m.usarLetras || !m.letras) return k;
   if (m.letras.tit && FUENTES.mt && TITULARES.includes(k)) return "mt";
   if (m.letras.txt && FUENTES.mx && k === "txt") return "mx";
@@ -252,7 +257,7 @@ function maqueta(el) {
   const empuja = () => { while (cur.runs.length && cur.runs[cur.runs.length - 1].sp) { cur.w -= cur.runs.pop().w; } lineas.push(cur); cur = {runs: [], w: 0}; };
   for (const tk of partes(el.text)) {
     if (tk.br) { empuja(); continue; }
-    const t = up(tk.p), f = tk.em ? fE : fN;
+    const t = (tk.em && em.sinMayus) ? tk.p : up(tk.p), f = tk.em ? fE : fN;
     let w = anchoTxt(t, f, ls);
     if (tk.sp) { if (!cur.runs.length) continue; w = anchoTxt(" ", f, ls); }
     const extra = (tk.em && em.pill && !tk.sp) ? el.size * 0.5 : 0;
@@ -534,16 +539,130 @@ function caja(el) {
   if (el.t === "celular") return {x: el.x, y: el.y, w: el.w, h: el.w * 2.05};
   return {x: el.x, y: el.y, w: el.w, h: el.h};
 }
-function pintarSlide(c, sl, escala) {
+function pintarSlide(c, sl, escala, dis) {
   const M = colores(S.marca);
+  const rf = refDe(dis || S.diseno); REF_FIJAS = !!(rf && rf.letras !== "marca");
   c.save(); c.setTransform(escala || 1, 0, 0, escala || 1, 0, 0);
   c.clearRect(0, 0, W, H); c.fillStyle = M.f; c.fillRect(0, 0, W, H);
   sl.els.forEach(el => dibujarEl(c, el, M));
   c.restore();
+  const ra = refDe(S.diseno); REF_FIJAS = !!(ra && ra.letras !== "marca");
 }
 
 /* ---------- diseños ---------- */
+/* ---------- diseños de referencia ----------
+   Claude mira un carrusel que a ella le gusta (video o capturas) y escribe una «receta»: dónde va cada cosa, de qué tamaño,
+   con qué letra y cómo se resalta. Aquí se dibuja con SUS textos, SUS fotos y SUS colores. Nunca lleva lo de la otra cuenta. */
+let REF_FIJAS = false;
+const refs = () => (S && S.refs) || [];
+const refDe = id => refs().find(r => "ref:" + r.id === id);
+function colorRef(v, M) {
+  const tabla = {fondo: M.f, tinta: M.t, acento: M.a, suave: M.s, blanco: "#ffffff", negro: "#000000",
+    crema: mezclar(M.s, "#ffffff", 0.55), "tinta-suave": mezclar(M.t, M.f, 0.35), "acento-oscuro": mezclar(M.a, "#000000", 0.35), "acento-claro": mezclar(M.a, "#ffffff", 0.55)};
+  if (v == null || v === "") return M.t;
+  if (tabla[v]) return tabla[v];
+  return /^(#|rgba?\()/.test(String(v)) ? v : M.t;
+}
+function letraRef(rec, k, rol) {
+  if (rol === "resalta") return FUENTES[k] ? k : "elei";   // la palabra resaltada guarda su contraste (cursiva) también con sus letras
+  if (["elei", "revi", "mano", "marc"].includes(k)) return k;   // las cursivas y las letras a mano son parte del estilo: se quedan
+  if (rec.letras === "marca" && S.marca && S.marca.letras) {
+    const tit = ["eti", "titulo", "palabra", "num"].includes(rol);
+    if (tit && FUENTES.mt) return "mt";
+    if (!tit && FUENTES.mx) return "mx";
+  }
+  return FUENTES[k] ? k : (["titulo", "palabra"].includes(rol) ? "tit" : "txt");
+}
+function plantillaRef(rec, sl, i, n, M, fotoI) {
+  const c = sl.c, E = [], tipo = c.tipo || "texto", conFoto = fotoI >= 0;
+  const add = o => { o.id = nuevoId(); E.push(o); return o; };
+  const L = rec.slides || {};
+  const lay = L[tipo] || (tipo === "lista" ? L.texto : null) || L.texto || L.portada || {piezas: []};
+  const fd = lay.fondo || {};
+  // fondo
+  if (fd.foto && conFoto) {
+    add({t: "img", x: 0, y: 0, w: W, h: H, foto: fotoI, lock: true, rol: "fondo", bn: !!fd.bn});
+    const velos = {abajo: ["rgba(0,0,0,0)", "rgba(0,0,0,0)", "rgba(0,0,0,.72)"], arriba: ["rgba(0,0,0,.6)", "rgba(0,0,0,0)", "rgba(0,0,0,0)"],
+      todo: ["rgba(0,0,0,.45)", "rgba(0,0,0,.45)"], ambos: ["rgba(0,0,0,.5)", "rgba(0,0,0,0)", "rgba(0,0,0,.7)"]};
+    if (fd.velo && velos[fd.velo]) add({t: "rect", x: 0, y: 0, w: W, h: H, lock: true, rol: "velo", grad: velos[fd.velo]});
+  } else {
+    const col = colorRef(fd.foto && fd.colorSinFoto ? fd.colorSinFoto : (fd.color || "fondo"), M);
+    const o = {t: "rect", x: 0, y: 0, w: W, h: H, fill: col, lock: true, rol: "fondo"};
+    if (fd.grad) o.grad = fd.grad.map(g => colorRef(g, M));
+    if (fd.patron) { o.patron = fd.patron; o.patronColor = mezclar(col, luzHex(col) > 0.5 ? "#000000" : "#ffffff", 0.12); }
+    add(o);
+  }
+  const num = String(i + 1).padStart(2, "0"), tot = String(n).padStart(2, "0");
+  const textoDe = {eti: c.eti, titulo: c.titulo, apoyo: c.apoyo, palabra: c.palabra, usuario: M.u, num: num, numtot: num + "/" + tot, paso: String(i).padStart(2, "0")};
+  let bajoAnt = 0;   // dónde terminó lo último: «seguir» pone la pieza justo debajo (así el ritmo se mantiene aunque el título sea corto o largo)
+  const sigue = p => p.seguir != null && bajoAnt ? bajoAnt + p.seguir : (p.y || 0);
+  const em = r => {
+    if (!r) return undefined;
+    const col = r.color ? colorRef(r.color, M) : undefined;
+    if (r.tipo === "cursiva") return {font: letraRef(rec, r.font || "elei", "resalta"), color: col, escala: r.escala || 1, sinMayus: r.mayus !== true};
+    if (r.tipo === "caja") return {caja: colorRef(r.fondo || "suave", M), color: col};
+    if (r.tipo === "pastilla") return {pill: colorRef(r.fondo || "suave", M), color: col};
+    if (r.tipo === "marcador") return {marca: colorRef(r.fondo || "suave", M), color: col};
+    if (r.tipo === "color") return {color: col || M.a, font: r.font ? letraRef(rec, r.font, "titulo") : undefined};
+    return undefined;
+  };
+  const caben = (el, p) => {
+    if (p.h) ajustar(el, p.h, p.min || 22);
+    if (p.h && p.anclar === "abajo") el.y = p.y + p.h - alto(el);
+    else if (p.h && p.anclar === "centro") el.y = p.y + (p.h - alto(el)) / 2;
+  };
+  const visible = p => !(p.soloConFoto && !conFoto) && !(p.soloSinFoto && conFoto);
+  (lay.piezas || []).filter(visible).forEach(p => {
+    const t = p.t || "texto";
+    if (t === "texto") {
+      let txt = p.texto != null ? p.texto : textoDe[p.rol];
+      if (!txt) return;
+      if (p.rol === "palabra" && p.resalta) txt = "*" + String(txt).replace(/\*/g, "") + "*";
+      const y0t = p.seguir != null && bajoAnt ? sigue(p) : (p.y || 90);
+      const el = add({t: "text", rol: p.rol, text: txt, x: p.x || 90, y: y0t, w: p.w || 900, size: p.size || 44, font: letraRef(rec, p.font, p.rol),
+        color: colorRef(p.color || "tinta", M), lh: p.lh || 1.15, align: p.align || "left", upper: !!p.upper, ls: p.ls || 0, em: em(p.resalta)});
+      if (p.cinta) el.cinta = colorRef(p.cinta, M);
+      if (p.sombra) el.sombra = p.sombra;
+      caben(Object.assign(el, {}), Object.assign({}, p, {y: y0t}));
+      if (!p.fijo) bajoAnt = el.y + alto(el);
+    } else if (t === "lista") {
+      const items = c.items || []; if (!items.length) return;
+      const x = p.x || 90, w = p.w || 900, gap = p.gap == null ? 22 : p.gap, y0 = sigue(Object.assign({y: 300}, p)) || 300, hTot = p.h ? p.h + ((p.y || y0) - y0) : (H - 120 - y0);
+      const hh = Math.min(p.alto || 170, (hTot - gap * (items.length - 1)) / items.length);
+      const vin = p.vineta || "numero", cv = colorRef(p.colorVineta || "acento", M);
+      items.forEach((s, k) => {
+        const y = y0 + k * (hh + gap);
+        let tx = x;
+        if (p.tarjeta) add({t: "rect", x, y, w, h: hh, r: p.radio || 22, fill: colorRef(p.tarjeta, M), trazo: p.borde ? 2 : 0, trazoColor: colorRef(p.borde || "tinta", M), sombra: p.sombraTarjeta ? "suave" : undefined});
+        const pad = p.tarjeta ? 28 : 0;
+        if (vin === "numero") { const nn = add({t: "text", text: String(k + 1).padStart(p.dosCifras === false ? 1 : 2, "0") + (p.punto ? "." : ""), x: x + pad, y, w: p.anchoNum || 110, size: p.sizeNum || (p.size || 44) * 1.25, font: letraRef(rec, p.fontNum || p.font, "num"), color: cv, lh: 1}); nn.y = y + (hh - alto(nn)) / 2; tx = x + pad + (p.anchoNum || 110); }
+        else if (vin === "punto") { add({t: "deco", k: "bola", x: x + pad, y: y + hh / 2 - 9, w: 18, h: 18, color: cv}); tx = x + pad + 44; }
+        else if (vin === "check") { add({t: "sticker", ch: "✅", size: 44, x: x + pad, y: y + hh / 2 - 26}); tx = x + pad + 64; }
+        else tx = x + pad;
+        const ti = add({t: "text", rol: "item" + k, text: s, x: tx, y, w: w - (tx - x) - pad, size: p.size || 44, font: letraRef(rec, p.font, "apoyo"), color: colorRef(p.color || "tinta", M), lh: 1.12, align: p.align || "left", em: em(p.resalta)});
+        ajustar(ti, hh - 16, 22); ti.y = y + (hh - alto(ti)) / 2;
+      });
+      bajoAnt = y0 + items.length * (hh + gap) - gap;
+    } else if (t === "foto") {
+      if (!conFoto && !p.siempre) return;
+      const fi = p.otra && S.fotos.length > 1 ? (fotoI + 1) % S.fotos.length : fotoI;
+      add({t: "img", x: p.x || 0, y: p.y || 0, w: p.w || W, h: p.h || H, foto: fi, r: p.radio || 0, marco: p.marco || 0, polaroid: !!p.polaroid, forma: p.forma, bn: !!p.bn, sombra: p.sombra, rot: p.rot || 0});
+    } else if (t === "forma") {
+      const k = p.k || "rect";
+      const yf = sigue(p);
+      if (p.seguir != null && bajoAnt) bajoAnt = yf + (p.h || 0);
+      if (k === "rect") add({t: "rect", x: p.x || 0, y: yf, w: p.w || 100, h: p.h || 100, r: p.radio || 0, fill: colorRef(p.color || "acento", M), op: p.op, trazo: p.trazo, trazoColor: p.trazo ? colorRef(p.color || "tinta", M) : undefined, rot: p.rot || 0});
+      else add({t: "deco", k, x: p.x || 0, y: yf, w: p.w || 100, h: p.h || 100, color: colorRef(p.color || "acento", M), trazo: p.trazo, op: p.op, rot: p.rot || 0});
+    } else if (t === "sticker") {
+      add({t: "sticker", ch: p.ch || "✨", size: p.size || 80, x: p.x || 0, y: p.y || 0});
+    }
+  });
+  return E;
+}
+const luzHex = hx => { try { return luz(rgbDe(hx)); } catch (e) { return 1; } };
+
 function plantilla(dis, sl, i, n, M, fotoI) {
+  if (String(dis).startsWith("ref:")) { const rec = refDe(dis); if (rec) { const antes = REF_FIJAS; REF_FIJAS = rec.letras !== "marca"; try { return plantillaRef(rec, sl, i, n, M, fotoI); } finally { REF_FIJAS = antes; } } dis = "historias"; }
   const c = sl.c, E = [];
   const add = o => { o.id = nuevoId(); E.push(o); return o; };
   const T = o => add(Object.assign({t: "text", x: 90, y: 90, w: 900, size: 44, font: "txt", color: M.t, lh: 1.15, align: "left"}, o));
@@ -1325,6 +1444,24 @@ function pintarPanel() {
   panel.innerHTML = ""; const M = colores(S.marca);
   if (panelAct === "disenos") {
     panel.append(h("h3", {}, "Diseños"), h("p", {class: "ay"}, "Toca uno y se cambia en todas las slides. Tus textos y fotos se quedan."));
+    const msj = "Copia el estilo de esta referencia para mi carrusel";
+    const card = h("div", {class: "refcard"}, h("b", {}, "✨ Copiar el estilo de una referencia"),
+      h("p", {}, "¿Viste un carrusel que te encanta? Claude copia cómo está hecho (el acomodo, los tamaños, las letras y el estilo) y te lo deja aquí como un diseño tuyo, con tus colores. Nunca copia su texto ni sus fotos."),
+      h("ol", {}, h("li", {}, "Graba la pantalla pasando sus slides, o toma una captura de cada una."), h("li", {}, "Mándaselo a Claude en el chat con este mensaje:")),
+      h("button", {class: "btn", style: "width:100%;justify-content:center", onclick: async () => { try { await navigator.clipboard.writeText(msj); avisar("Mensaje copiado: pégalo en el chat con tu video"); } catch (e) { avisar("Escríbele: " + msj); } }}, "Copiar el mensaje para Claude"));
+    panel.append(card);
+    if (refs().length) {
+      panel.append(h("h4", {}, "Tus diseños", h("em", {}, "de tus referencias")));
+      const rj = h("div", {class: "rejilla"});
+      refs().forEach(r => {
+        const id = "ref:" + r.id;
+        const cv = h("canvas", {width: 216, height: 270}), bt = h("button", {class: "dis" + (S.diseno === id ? " on" : "")}, cv, h("b", {}, r.nombre || "Mi diseño"));
+        bt.onclick = () => ponerDiseno(id);
+        rj.append(bt);
+        requestAnimationFrame(() => { const s0 = S.slides[actual]; const tmp = {c: s0.c, els: generar(s0, actual, id)}; pintarSlide(cv.getContext("2d"), tmp, 0.2, id); });
+      });
+      panel.append(rj);
+    }
     [["jess", "Los que me funcionaron", "de Jessica"], [undefined, "Nivel revista", ""]].forEach(([grupo, titulo, sello]) => {
       panel.append(h("h4", {}, titulo, sello ? h("em", {}, sello) : ""));
       const rj = h("div", {class: "rejilla"});
@@ -1332,7 +1469,7 @@ function pintarPanel() {
         const cv = h("canvas", {width: 216, height: 270}), bt = h("button", {class: "dis" + (S.diseno === id ? " on" : "")}, cv, h("b", {}, nombre, grupo ? h("span", {class: "fav"}, "🔥") : ""));
         bt.onclick = () => ponerDiseno(id);
         rj.append(bt);
-        requestAnimationFrame(() => { const s0 = S.slides[actual]; const tmp = {c: s0.c, els: generar(s0, actual, id)}; pintarSlide(cv.getContext("2d"), tmp, 0.2); });
+        requestAnimationFrame(() => { const s0 = S.slides[actual]; const tmp = {c: s0.c, els: generar(s0, actual, id)}; pintarSlide(cv.getContext("2d"), tmp, 0.2, id); });
       });
       panel.append(rj);
     });
@@ -1596,7 +1733,7 @@ function asignarColores(cols) {
   const suaveO = resto.filter(x => x.hx !== acento && luz(x.rgb) >= 0.55 && sat(x.rgb) > 0.08).sort((a, b) => luz(a.rgb) - luz(b.rgb))[0];
   return {fondo, tinta, acento, suave: suaveO ? suaveO.hx : mezclar(acento, "#ffffff", 0.75)};
 }
-function ponerDiseno(id) { guardarPaso(); S.diseno = id; rehacerTodo(id); selId = null; refrescar(); const d = DISENOS.find(x => x[0] === id); if (d) avisar("Diseño: " + d[1]); }
+function ponerDiseno(id) { guardarPaso(); S.diseno = id; rehacerTodo(id); selId = null; refrescar(); const d = DISENOS.find(x => x[0] === id), r = refDe(id); if (d) avisar("Diseño: " + d[1]); else if (r) avisar("Tu diseño: " + (r.nombre || "de referencia")); }
 function colorUI() {}
 document.getElementById("bMagia").onclick = () => { const otros = DISENOS.filter(d => d[0] !== S.diseno); ponerDiseno(otros[Math.floor(Math.random() * otros.length)][0]); };
 function tips() {
@@ -1619,15 +1756,27 @@ function avisar(t) { const a = document.getElementById("aviso"); a.textContent =
   else {
     S = {marca: DATOS.marca || {}, diseno: DATOS.diseno || "historias", fotos: (DATOS.fotos || []).slice(), caption: DATOS.caption || "", slides: (DATOS.slides || []).map(c => ({c, els: []}))};
   }
+  const nuevos = DATOS.referencias || [];
+  S.refs = (S.refs || []).filter(r => !nuevos.some(x => x.id === r.id)).concat(nuevos);
+  for (const r of S.refs) for (const [kk, f] of Object.entries(r.fuentes || {})) {
+    try { const fam = "Ref " + kk; if (!FUENTES[kk]) { const ff = new FontFace(fam, `url(${f.data})`, {weight: String(f.peso || 400), style: f.estilo || "normal"}); await ff.load(); document.fonts.add(ff); FUENTES[kk] = [f.nombre || kk, fam, f.peso || 400, f.estilo || "normal"]; } } catch (e) {}
+  }
+  if (guardado && DATOS.diseno && String(DATOS.diseno).startsWith("ref:") && nuevos.some(x => "ref:" + x.id === DATOS.diseno) && S.diseno !== DATOS.diseno) { S.diseno = DATOS.diseno; rehacerTodo(); }
   S.slides.forEach(sl => sl.els.forEach(e => { const n = +String(e.id).slice(1); if (n >= idN) idN = n + 1; }));
   await Promise.all(S.fotos.map((src, i) => new Promise(ok => { const im = new Image(); im._src = src; im.onload = im.onerror = () => ok(); im.src = src; imgs[i] = im; })));
   const lt = (S.marca && S.marca.letras) || {};
   for (const kk of ["tit", "txt"]) if (lt[kk] && lt[kk].data) { try { await registrarLetra(kk, lt[kk].data); } catch (e) {} }
-  if (!DISENOS.some(d => d[0] === S.diseno)) { S.diseno = "historias"; rehacerTodo(); }
+  if (!DISENOS.some(d => d[0] === S.diseno) && !refDe(S.diseno)) { S.diseno = "historias"; rehacerTodo(); }
   else if (!guardado) rehacerTodo();
   colorUI();
   document.getElementById("cargando").remove();
-  botones(); refrescar(); tips();
+  botones(); refrescar();
+  if (location.hash === "#vista") {
+    const hoja = h("div", {style: "position:fixed;inset:0;z-index:9999;background:#e9e4e6;display:flex;flex-wrap:wrap;gap:14px;padding:14px;align-content:flex-start;overflow:auto"});
+    S.slides.forEach(sl => { const cv = h("canvas", {width: 324, height: 405}); cv.style.borderRadius = "6px"; pintarSlide(cv.getContext("2d"), sl, 0.3); hoja.append(cv); });
+    document.body.append(hoja); document.title = "vista lista"; return;
+  }
+  tips();
 })();
 </script>
 </body>

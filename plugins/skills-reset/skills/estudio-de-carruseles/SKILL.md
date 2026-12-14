@@ -1,6 +1,6 @@
 ---
 name: estudio-de-carruseles
-description: Crea un carrusel de Instagram desde una idea (texto, diseño, fotos y caption) y lo abre en un editor tipo Canva con 15 diseños para retocarlo y descargarlo en imágenes 1080 × 1350. Es el diseñador de carruseles de siempre. Úsalo cuando dice "hazme un carrusel", "diséñame el carrusel", "ponlo bonito", "quiero el carrusel listo para subir", "ábreme el estudio de carruseles", justo después de que `carruseles` entrega el texto aprobado. Si trae SU propia plantilla o referencias, va `disena-carruseles`. Regalo de Jessica Castrillón.
+description: Crea un carrusel de Instagram desde una idea (texto, diseño, fotos y caption) y lo abre en un editor tipo Canva con 15 diseños para retocarlo y descargarlo en imágenes 1080 × 1350. Es el diseñador de carruseles de siempre. Úsalo cuando dice "hazme un carrusel", "diséñame el carrusel", "ponlo bonito", "quiero el carrusel listo para subir", "ábreme el estudio de carruseles", justo después de que `carruseles` entrega el texto aprobado, o cuando manda un carrusel de referencia ("copia el estilo de este carrusel", "quiero mi carrusel como este", un video o capturas de otro carrusel). Si trae SU propia plantilla o referencias, va `disena-carruseles`. Regalo de Jessica Castrillón.
 ---
 
 # Estudio de carruseles
@@ -12,6 +12,14 @@ Háblale en su idioma, en frases cortas y cálidas, sin palabras técnicas. Ella
 ## Si el texto ya está escrito
 
 Si viene de la skill `carruseles` o del paso «Texto» de su pieza (`texto.md` en la carpeta de la pieza), **no lo vuelvas a escribir ni a cambiar**: pásalo tal cual a `datos.json` (Paso 4), con la palabra que pesa entre asteriscos. Del Paso 1 pregunta solo lo que falte (fotos, usuario) y salta el Paso 2.
+
+## Si trae un carrusel de referencia («copia el estilo de este»)
+
+Si te manda un video (grabación de pantalla pasando las slides), capturas o un link de un carrusel que le gusta, o dice «quiero mi carrusel como este», copia **su forma** (acomodo, tamaños, ritmo, letra y estilo) y nunca su contenido: ni el texto, ni las fotos, ni el @ de esa cuenta. Sigue `biblioteca/disenos-de-referencia.md` paso a paso:
+1. Saca una imagen por slide (`scripts/cuadros.py` si es video; si es link de Instagram, pídele grabar la pantalla o capturas).
+2. Mide y escribe la receta en `Documentos/Mi contenido/Carruseles/_mis-disenos/<id>.json`. Una sola pregunta si tiene letras de marca: «¿Uso las letras de la referencia o la referencia con tus letras de marca?».
+3. Arma su carrusel con `"diseno": "ref:<id>"`, revísalo con `scripts/vista.py` al lado de la referencia y entrégalo.
+Queda guardado: en el editor aparece en **Diseños → Tus diseños** en todos sus carruseles siguientes. Si en el editor tocó «Copiar el estilo de una referencia», te llega este mismo pedido.
 
 ## Paso 1 · Preguntar (un solo mensaje)
 
