@@ -95,6 +95,14 @@ hipótesis, y se dice con esa palabra.
 6. **Su `mi-voz.md` completo**, con "Mis números" ya lleno y lo demás tal como estaba, listo
    para reemplazar el de su proyecto.
 
+## El círculo de la semana
+
+- **El lunes: «mirar tus números».** Lo de arriba, solo con lo de la semana pasada contra su mediana: qué repetimos, qué
+  ajustamos, qué dejamos. Al terminar, el siguiente paso es `planificar-contenido` para armar la semana.
+- **Desde el viernes: «tu reporte de la semana».** Corto, en 5 líneas: lo que salió, cómo le fue cada una contra su mediana,
+  la que más funcionó y por qué, lo que no salió y adónde se movió, y **la única cosa que cambia el lunes**. Ese reporte es lo
+  primero que se lee el lunes siguiente.
+
 ## Memoria: antes y después
 
 Lee `biblioteca/memoria.md` y síguelo. Si tiene `mis-piezas.md`, llena tú la columna
