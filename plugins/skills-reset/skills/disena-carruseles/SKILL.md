@@ -1,6 +1,6 @@
 ---
 name: disena-carruseles
-description: Diseña un carrusel de Instagram ya escrito y lo entrega en imágenes listas para subir (1080 × 1350), con los colores, las letras y las fotos de la alumna. Usa su propio diseño si sube referencias o plantilla, o uno de los 9 estilos base (editorial, revista, cuaderno, foto oscura, collage, oferta, mi día, aesthetic, escritorio). Úsalo cuando dice "diséñame el carrusel", "ponlo bonito", "hazlo en imágenes", "quiero el carrusel listo para subir", "usa mi diseño", "este es mi estilo", o justo después de que la skill `carruseles` entrega el texto. Funciona en el chat de Claude (panel al lado) y en Claude Code (se abre en el navegador). No escribe el carrusel desde cero: si no hay texto, primero va `carruseles`.
+description: Diseña un carrusel de Instagram ya escrito y lo entrega en imágenes listas para subir (1080 × 1350), con los colores, las letras y las fotos de la alumna. Usa su propio diseño si sube referencias o plantilla, o uno de los 9 estilos base (editorial, revista, cuaderno, foto oscura, collage, oferta, mi día, aesthetic, escritorio). Úsalo cuando trae SU propio diseño: "usa mi diseño", "este es mi estilo", "con mi plantilla", o sube referencias o una plantilla. Para todo lo demás ("diséñame el carrusel", "ponlo bonito", justo después de `carruseles`) va `estudio-de-carruseles`, el editor de 15 diseños. Funciona en el chat de Claude (panel al lado) y en Claude Code (se abre en el navegador). No escribe el carrusel desde cero: si no hay texto, primero va `carruseles`.
 ---
 
 # Diseña carruseles

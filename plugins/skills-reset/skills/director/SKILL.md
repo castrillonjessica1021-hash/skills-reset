@@ -256,7 +256,7 @@ Cierra siempre con **un solo** siguiente paso, la skill que corresponde, no un m
 | está clara pero cruda (no sabe el orden ni la prueba) | `estructura-de-contenido` |
 | está clara y es un reel | `hooks`, después `guiones`, después `revisar-guion` |
 | es algo que ya le funcionó, con un cambio | `reciclar` |
-| es un carrusel | `carruseles`, después `disena-carruseles` |
+| es un carrusel | `carruseles`, después `estudio-de-carruseles` (o `disena-carruseles` si trae su propia plantilla) |
 | son historias | `secuencias-de-historias`, después `disena-historias` |
 | está lista para grabar y le da miedo o le cuesta la cámara | `a-camara` |
 | ya está grabada | la edición (AskCut), después `captions` |

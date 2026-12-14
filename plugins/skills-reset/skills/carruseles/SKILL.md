@@ -229,9 +229,11 @@ Después de cada slide se indica qué visual la acompaña (foto, captura, cuadro
 color), fuera del texto de la slide. Fuentes y colores son siempre los de su marca, nunca los de
 una referencia.
 
-**Quién lo diseña.** Si la alumna tiene instalada una skill de diseño o de edición de
-carruseles, las palabras aprobadas pasan a esa skill. Si no, se entrega la guía de diseño slide
-por slide para que ella lo arme en Canva.
+**Quién lo diseña.** Con su «sí», las palabras aprobadas pasan a la skill `estudio-de-carruseles`
+(viene en este paquete): arma el carrusel con esas mismas palabras y se lo abre en el editor de
+15 diseños para retocarlo y descargarlo. Si ella trae su propia plantilla o referencias («usa mi
+diseño»), va `disena-carruseles`. Si no tiene ninguna de las dos, se entrega la guía de diseño
+slide por slide para que lo arme en Canva.
 
 ## 10. Antes de publicar
 
