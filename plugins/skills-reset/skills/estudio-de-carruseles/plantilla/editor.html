@@ -557,7 +557,7 @@ let REF_FIJAS = false;
 const refs = () => (S && S.refs) || [];
 const refDe = id => refs().find(r => "ref:" + r.id === id);
 function colorRef(v, M) {
-  const tabla = {fondo: M.f, tinta: M.t, acento: M.a, suave: M.s, blanco: "#ffffff", negro: "#000000",
+  const tabla = {fondo: M.f, tinta: M.t, acento: M.a, suave: M.s, blanco: "#ffffff", negro: "#000000", nada: "rgba(0,0,0,0)",
     crema: mezclar(M.s, "#ffffff", 0.55), "tinta-suave": mezclar(M.t, M.f, 0.35), "acento-oscuro": mezclar(M.a, "#000000", 0.35), "acento-claro": mezclar(M.a, "#ffffff", 0.55)};
   if (v == null || v === "") return M.t;
   if (tabla[v]) return tabla[v];
@@ -623,6 +623,7 @@ function plantillaRef(rec, sl, i, n, M, fotoI) {
         color: colorRef(p.color || "tinta", M), lh: p.lh || 1.15, align: p.align || "left", upper: !!p.upper, ls: p.ls || 0, em: em(p.resalta)});
       if (p.cinta) el.cinta = colorRef(p.cinta, M);
       if (p.sombra) el.sombra = p.sombra;
+      if (p.rot) el.rot = p.rot;
       caben(Object.assign(el, {}), Object.assign({}, p, {y: y0t}));
       if (!p.fijo) bajoAnt = el.y + alto(el);
     } else if (t === "lista") {
@@ -637,7 +638,7 @@ function plantillaRef(rec, sl, i, n, M, fotoI) {
         const pad = p.tarjeta ? 28 : 0;
         if (vin === "numero") { const nn = add({t: "text", text: String(k + 1).padStart(p.dosCifras === false ? 1 : 2, "0") + (p.punto ? "." : ""), x: x + pad, y, w: p.anchoNum || 110, size: p.sizeNum || (p.size || 44) * 1.25, font: letraRef(rec, p.fontNum || p.font, "num"), color: cv, lh: 1}); nn.y = y + (hh - alto(nn)) / 2; tx = x + pad + (p.anchoNum || 110); }
         else if (vin === "punto") { add({t: "deco", k: "bola", x: x + pad, y: y + hh / 2 - 9, w: 18, h: 18, color: cv}); tx = x + pad + 44; }
-        else if (vin === "check") { add({t: "sticker", ch: "✅", size: 44, x: x + pad, y: y + hh / 2 - 26}); tx = x + pad + 64; }
+        else if (vin === "check") { const sc = (p.size || 44) * 1.1; const ck = add({t: "text", text: "✓︎", x: x + pad, y, w: sc * 1.3, size: sc, font: letraRef(rec, p.font, "apoyo"), color: cv, lh: 1, bold: true}); ck.y = y + (hh - alto(ck)) / 2; tx = x + pad + sc * 1.4; }
         else tx = x + pad;
         const ti = add({t: "text", rol: "item" + k, text: s, x: tx, y, w: w - (tx - x) - pad, size: p.size || 44, font: letraRef(rec, p.font, "apoyo"), color: colorRef(p.color || "tinta", M), lh: 1.12, align: p.align || "left", em: em(p.resalta)});
         ajustar(ti, hh - 16, 22); ti.y = y + (hh - alto(ti)) / 2;
@@ -651,7 +652,7 @@ function plantillaRef(rec, sl, i, n, M, fotoI) {
       const k = p.k || "rect";
       const yf = sigue(p);
       if (p.seguir != null && bajoAnt) bajoAnt = yf + (p.h || 0);
-      if (k === "rect") add({t: "rect", x: p.x || 0, y: yf, w: p.w || 100, h: p.h || 100, r: p.radio || 0, fill: colorRef(p.color || "acento", M), op: p.op, trazo: p.trazo, trazoColor: p.trazo ? colorRef(p.color || "tinta", M) : undefined, rot: p.rot || 0});
+      if (k === "rect") add({t: "rect", x: p.x || 0, y: yf, w: p.w || 100, h: p.h || 100, r: p.radio || 0, fill: colorRef(p.color || "acento", M), op: p.op, trazo: p.trazo, trazoColor: p.trazo ? colorRef(p.colorTrazo || p.color || "tinta", M) : undefined, rot: p.rot || 0});
       else add({t: "deco", k, x: p.x || 0, y: yf, w: p.w || 100, h: p.h || 100, color: colorRef(p.color || "acento", M), trazo: p.trazo, op: p.op, rot: p.rot || 0});
     } else if (t === "sticker") {
       add({t: "sticker", ch: p.ch || "✨", size: p.size || 80, x: p.x || 0, y: p.y || 0});
@@ -1446,8 +1447,8 @@ function pintarPanel() {
     panel.append(h("h3", {}, "Diseños"), h("p", {class: "ay"}, "Toca uno y se cambia en todas las slides. Tus textos y fotos se quedan."));
     const msj = "Copia el estilo de esta referencia para mi carrusel";
     const card = h("div", {class: "refcard"}, h("b", {}, "✨ Copiar el estilo de una referencia"),
-      h("p", {}, "¿Viste un carrusel que te encanta? Claude copia cómo está hecho (el acomodo, los tamaños, las letras y el estilo) y te lo deja aquí como un diseño tuyo, con tus colores. Nunca copia su texto ni sus fotos."),
-      h("ol", {}, h("li", {}, "Graba la pantalla pasando sus slides, o toma una captura de cada una."), h("li", {}, "Mándaselo a Claude en el chat con este mensaje:")),
+      h("p", {}, "¿Viste un carrusel o un reel que te encanta? Claude copia cómo está hecho (el acomodo, los tamaños, las letras y el estilo) y te lo deja aquí como un diseño tuyo, con tus colores. Nunca copia su texto ni sus fotos."),
+      h("ol", {}, h("li", {}, "Graba la pantalla pasando sus slides (o guarda el reel), o toma capturas."), h("li", {}, "Mándaselo a Claude en el chat (o pega el link) con este mensaje:")),
       h("button", {class: "btn", style: "width:100%;justify-content:center", onclick: async () => { try { await navigator.clipboard.writeText(msj); avisar("Mensaje copiado: pégalo en el chat con tu video"); } catch (e) { avisar("Escríbele: " + msj); } }}, "Copiar el mensaje para Claude"));
     panel.append(card);
     if (refs().length) {

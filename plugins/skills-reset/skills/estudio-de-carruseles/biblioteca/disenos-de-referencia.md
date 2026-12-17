@@ -1,6 +1,6 @@
-# Diseños de referencia: cómo copiar el estilo de un carrusel
+# Diseños de referencia: cómo copiar el estilo de un carrusel o de un reel
 
-Ella te muestra un carrusel que le encanta y tú copias **cómo está hecho**, no **qué dice**. El resultado es una
+Ella te muestra un carrusel (o un reel) que le encanta y tú copias **cómo está hecho**, no **qué dice**. El resultado es una
 «receta» (un `.json`) que el editor dibuja con SUS textos, SUS fotos y SUS colores, y que queda guardada para siempre
 como «Tus diseños».
 
@@ -21,6 +21,11 @@ Si la referencia es de una cuenta conocida, igual se copia solo la forma. El dis
 - **Video** (grabación de pantalla pasando las slides): `py "<skill>/scripts/cuadros.py" "<video>" "<carpeta>/cuadros"`
   (Mac: `python3`). Deja `slide-01.jpg`, `slide-02.jpg`… una por slide. Míralas todas.
   Si dice que no encuentra ffmpeg, pídele capturas.
+- **Reel de inspiración** (un video donde la persona habla o se mueve): el mismo comando. Si ve que todo se mueve, saca
+  `cuadro-01.jpg`, `cuadro-02.jpg`… (uno cada 1,5 segundos). De un reel copias **sus textos en pantalla**: la letra, el
+  tamaño, dónde van, el color, cómo resalta, si van en caja o con sombra, y el ambiente (foto a sangre, oscuro, claro).
+  Con eso armas un carrusel que se sienta igual: normalmente su foto a sangre con el texto donde lo ponía el reel.
+  Si quiere un reel editado así, eso es de AskCut, no de esta skill.
 - **Capturas**: míralas directo.
 - **Link de Instagram**: Instagram no deja bajarlo. Pídele en una frase: «Grábame la pantalla pasando las slides, o
   mándame una captura de cada una».
@@ -91,7 +96,7 @@ Todas con `x`, `y`, `w` en px del lienzo 1080 × 1350.
 | `t` | Para qué | Campos |
 |---|---|---|
 | `texto` | Un texto | `rol` (`eti`, `titulo`, `apoyo`, `palabra`, `usuario`, `paso`, `num`, `numtot`), `size`, `font`, `color`, `align`, `upper`, `ls` (espaciado, 0.05), `lh`, `h` (alto máximo: se achica para caber), `anclar` (`abajo`/`centro` dentro de `h`), `resalta`, `cinta` (color de fondo detrás del texto), `sombra` (`suave`) |
-| `lista` | Los puntos de una slide `lista` | `h` (alto total), `alto` (alto de cada punto), `gap`, `vineta` (`numero`, `punto`, `check`, `nada`), `fontNum`, `sizeNum`, `anchoNum`, `colorVineta`, `tarjeta` (color de la caja), `borde`, `radio`, `font`, `size`, `color` |
+| `lista` | Los puntos de una slide `lista` | `h` (alto total), `alto` (alto de cada punto), `gap`, `vineta` (`numero`, `punto`, `check`, `nada`), `fontNum`, `sizeNum`, `anchoNum`, `colorVineta` (en fondo oscuro, un color claro como `suave` o `blanco`), `tarjeta` (color de la caja), `borde`, `radio`, `font`, `size`, `color` |
 | `foto` | Su foto en un recuadro | `h`, `radio`, `marco` (px de borde blanco), `polaroid`, `forma` (`arco`), `bn`, `rot`, `otra` (la foto siguiente) |
 | `forma` | Líneas, cajas, decoraciones | `k` (`rect`, `linea`, `bola`, `chispa`, `estrella`, `corazon`, `flecha`, `circulo`, `subrayado`, `cinta`, `cursor`…), `h`, `color`, `radio`, `trazo`, `op`, `rot` |
 | `sticker` | Un emoji | `ch`, `size` |

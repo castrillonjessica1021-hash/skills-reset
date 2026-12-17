@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Saca UNA imagen por slide de un video de referencia (una grabación de pantalla pasando las slides de un carrusel).
+"""Saca UNA imagen por slide de un video de referencia (una grabación de pantalla pasando las slides de un carrusel),
+o, si es un REEL (la persona se mueve todo el tiempo), una imagen cada tanto para ver sus textos y su estilo.
 
-    python cuadros.py <video> <carpeta de salida>
+    python cuadros.py <video> <carpeta de salida> [--reel]
 
 Deja slide-01.jpg, slide-02.jpg… en la carpeta (de 1080 de ancho o lo que dé el video) para que Claude las mire una por una.
 Busca los momentos en que la pantalla se queda quieta (la slide ya llegó) y se salta los de en medio (el deslizamiento).
@@ -63,27 +64,49 @@ def momentos(cuadros, quieto=1.5, minimo=2, distinta=2.5):
     return elegidos
 
 
+def repartidos(cuadros, cada=1.5, maximo=12, distinta=4.0):
+    """Para un reel: un cuadro cada `cada` segundos, sin repetir los que casi no cambian."""
+    paso = max(1, int(round(cada * FPS)))
+    elegidos = []
+    for i in range(0, len(cuadros), paso):
+        if not elegidos or diferencia(cuadros[elegidos[-1]], cuadros[i]) > distinta:
+            elegidos.append(i)
+    if len(elegidos) > maximo:
+        elegidos = [elegidos[round(k * (len(elegidos) - 1) / (maximo - 1))] for k in range(maximo)]
+    return elegidos
+
+
 def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     video, salida = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     if not video.is_file():
         sys.exit(f"No encuentro el video: {video}")
     salida.mkdir(parents=True, exist_ok=True)
-    for viejo in salida.glob("slide-*.jpg"):
+    for viejo in [*salida.glob("slide-*.jpg"), *salida.glob("cuadro-*.jpg")]:
         viejo.unlink()
     ff = buscar_ffmpeg()
     cuadros = miniaturas(ff, video)
     if not cuadros:
         sys.exit("El video no tiene imágenes.")
-    elegidos = momentos(cuadros) or [0]
+    elegidos = momentos(cuadros)
+    quieto = sum(1 for i in range(1, len(cuadros)) if diferencia(cuadros[i - 1], cuadros[i]) < 1.5) / max(1, len(cuadros) - 1)
+    es_reel = "--reel" in sys.argv or len(elegidos) < 2 or quieto < 0.5
+    if es_reel:
+        elegidos = repartidos(cuadros)
+        print("Parece un reel (se mueve todo el tiempo): saqué una imagen cada 1,5 segundos para ver sus textos y su estilo.")
+    elegidos = elegidos or [0]
     for k, i in enumerate(elegidos[:20], 1):
         t = (i + 0.5) / FPS
-        destino = salida / f"slide-{k:02d}.jpg"
+        destino = salida / (f"cuadro-{k:02d}.jpg" if es_reel else f"slide-{k:02d}.jpg")
         subprocess.run([ff, "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
                         "-vf", "scale='min(1080,iw)':-2", "-q:v", "3", str(destino)], check=False)
-    hechos = sorted(salida.glob("slide-*.jpg"))
-    print(f"listo: {len(hechos)} slides en {salida}")
+    hechos = sorted(salida.glob("cuadro-*.jpg" if es_reel else "slide-*.jpg"))
+    print(f"listo: {len(hechos)} {'cuadros del reel' if es_reel else 'slides'} en {salida}")
     for h in hechos:
         print(" ", h.name)
 
